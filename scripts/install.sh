@@ -1,7 +1,8 @@
 #!/bin/bash
 
 # GerdsenAI Socrates - Universal Installer Wrapper
-# Copyright (c) 2025 GerdsenAI. All rights reserved.
+# Copyright (c) 2025 GerdsenAI
+# SPDX-License-Identifier: MIT
 # This script detects the platform and runs the appropriate installer
 
 set -e

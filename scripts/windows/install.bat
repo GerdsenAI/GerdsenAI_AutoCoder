@@ -1,6 +1,7 @@
 @echo off
 REM GerdsenAI Socrates - Windows Installer Wrapper
-REM Copyright (c) 2025 GerdsenAI. All rights reserved.
+REM Copyright (c) 2025 GerdsenAI
+REM SPDX-License-Identifier: MIT
 
 setlocal enabledelayedexpansion
 

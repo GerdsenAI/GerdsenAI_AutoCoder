@@ -3,7 +3,8 @@ echo Script execution started. Press any key to see the title...
 pause
 REM GerdsenAI Socrates Windows 11 Setup Script
 
-REM Copyright (c) 2025 GerdsenAI. All rights reserved.
+REM Copyright (c) 2025 GerdsenAI
+REM SPDX-License-Identifier: MIT
 
 echo ===================================================
 echo GerdsenAI Socrates - Windows 11 Setup Script

@@ -1,7 +1,8 @@
 #!/bin/bash
 
 # GerdsenAI Socrates - Simplified Cross-Platform Installer
-# Copyright (c) 2025 GerdsenAI. All rights reserved.
+# Copyright (c) 2025 GerdsenAI
+# SPDX-License-Identifier: MIT
 # This script automates the complete installation process
 
 set -e
