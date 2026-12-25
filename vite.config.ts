@@ -1,5 +1,6 @@
 /// <reference types="vitest" />
 import { defineConfig, loadEnv } from 'vite';
+import { configDefaults } from 'vitest/config';
 import react from '@vitejs/plugin-react-swc';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { resolve } from 'path';
@@ -68,6 +69,10 @@ export default defineConfig(({ command, mode }) => {
 
     // Explicitly define the entry point
     build: {
+      // Avoid the inline modulepreload polyfill so production CSP can omit 'unsafe-inline'.
+      modulePreload: {
+        polyfill: false,
+      },
       rollupOptions: {
         input: {
           main: resolve(__dirname, 'index.html'),
@@ -130,6 +135,7 @@ export default defineConfig(({ command, mode }) => {
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
       css: true,
+      exclude: [...configDefaults.exclude, 'e2e/**'],
     },
   };
 });
