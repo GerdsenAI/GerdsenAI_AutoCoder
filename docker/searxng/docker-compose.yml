@@ -2,17 +2,18 @@ version: '3.8'
 
 services:
   searxng:
-    image: searxng/searxng:latest
+    # Rolling-release tag pinned with the multi-arch index digest (2026-12-25).
+    image: searxng/searxng:2026.12.25-06c57d66c@sha256:ebb29dbd750961f44a12c465d132daee7ede630b7bd0de535c4f6a76cac1d544
     container_name: searxng-dev
     ports:
-      - "8080:8080"
+      - "127.0.0.1:${SEARXNG_PORT:-8080}:8080"
     volumes:
       - ./searxng-settings.yml:/etc/searxng/settings.yml:ro
       - ./limiter.toml:/etc/searxng/limiter.toml:ro
       - searxng-data:/var/log/searxng
     environment:
-      - SEARXNG_BASE_URL=http://localhost:8080/
-      - SEARXNG_SECRET=super-secret-key-for-development-only
+      - SEARXNG_BASE_URL=${SEARXNG_BASE_URL:-http://127.0.0.1:8080/}
+      - SEARXNG_SECRET=${SEARXNG_SECRET:?Set SEARXNG_SECRET in the environment (see .env.example) or use start-searxng.sh}
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/healthz"]

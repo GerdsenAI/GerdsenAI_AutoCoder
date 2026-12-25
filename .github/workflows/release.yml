@@ -11,6 +11,9 @@ on:
         required: true
         type: string
 
+permissions:
+  contents: read
+
 env:
   CARGO_TERM_COLOR: always
   NODE_VERSION: 20
@@ -20,189 +23,231 @@ jobs:
   create-release:
     name: Create Release
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     outputs:
       release_id: ${{ steps.create_release.outputs.result }}
-      
+      version: ${{ steps.get_version.outputs.VERSION }}
+
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
-        
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
       - name: Get version
         id: get_version
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "VERSION=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            VERSION="${INPUT_VERSION}"
           else
-            echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+            VERSION="${GITHUB_REF#refs/tags/}"
           fi
-          
+          if ! printf '%s\n' "$VERSION" | grep -Eq '^v?[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.]+)?$'; then
+            echo "Invalid version '$VERSION'. Expected semver like v1.0.0"
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_OUTPUT"
+
       - name: Create Release
         id: create_release
-        uses: actions/github-script@v8
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        env:
+          RELEASE_VERSION: ${{ steps.get_version.outputs.VERSION }}
         with:
           script: |
+            const version = process.env.RELEASE_VERSION;
+            if (!version) {
+              throw new Error('RELEASE_VERSION is not set');
+            }
             const { data } = await github.rest.repos.createRelease({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              tag_name: '${{ steps.get_version.outputs.VERSION }}',
-              name: 'GerdsenAI Socrates ${{ steps.get_version.outputs.VERSION }}',
-              body: 'Release ${{ steps.get_version.outputs.VERSION }}',
+              tag_name: version,
+              name: `GerdsenAI Socrates ${version}`,
+              body: `Release ${version}`,
               draft: false,
               prerelease: false
             });
             return data.id;
-            
+
   build-release:
     name: Build Release (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     needs: create-release
-    
+    permissions:
+      contents: write
+
     strategy:
       matrix:
         include:
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
             bundle: appimage
-            
+
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             bundle: msi
-            
+
           - os: macos-latest
             target: universal-apple-darwin
             bundle: dmg
-            
+
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
-        
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
       - name: Setup Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
-          
+
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # stable
         with:
           toolchain: ${{ env.RUST_VERSION }}
           targets: ${{ matrix.target }}
-          
+
       - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: src-tauri
-          
+
       - name: Install system dependencies (Ubuntu)
         if: matrix.os == 'ubuntu-latest'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.0-dev build-essential curl wget libssl-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev
-          
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget libssl-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev
+
       - name: Install dependencies
         run: npm ci
-        
+
       - name: Build application
         run: npm run tauri build -- --target ${{ matrix.target }}
-        
-      - name: Get version
-        id: get_version
-        shell: bash
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "VERSION=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
-          else
-            echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
-          fi
-          
+
       - name: Upload Release Asset (Windows)
         if: matrix.os == 'windows-latest'
-        uses: actions/github-script@v8
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        env:
+          RELEASE_VERSION: ${{ needs.create-release.outputs.version }}
+          RELEASE_ID: ${{ needs.create-release.outputs.release_id }}
+          RUST_TARGET: ${{ matrix.target }}
         with:
           script: |
             const fs = require('fs');
             const path = require('path');
-            
-            const bundlePath = 'src-tauri/target/${{ matrix.target }}/release/bundle/msi';
+            const version = process.env.RELEASE_VERSION;
+            const releaseId = process.env.RELEASE_ID;
+            const target = process.env.RUST_TARGET;
+            if (!version || !releaseId || !target) {
+              throw new Error('Release upload environment is incomplete');
+            }
+
+            const bundlePath = path.join('src-tauri', 'target', target, 'release', 'bundle', 'msi');
             const files = fs.readdirSync(bundlePath);
             const msiFile = files.find(file => file.endsWith('.msi'));
-            
+
             if (msiFile) {
               const filePath = path.join(bundlePath, msiFile);
-              const stats = fs.statSync(filePath);
-              
               await github.rest.repos.uploadReleaseAsset({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                release_id: ${{ needs.create-release.outputs.release_id }},
-                name: `gerdsenai-socrates-${{ steps.get_version.outputs.VERSION }}-x64.msi`,
+                release_id: Number(releaseId),
+                name: `gerdsenai-socrates-${version}-x64.msi`,
                 data: fs.readFileSync(filePath),
               });
             }
-            
+
       - name: Upload Release Asset (macOS)
         if: matrix.os == 'macos-latest'
-        uses: actions/github-script@v8
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        env:
+          RELEASE_VERSION: ${{ needs.create-release.outputs.version }}
+          RELEASE_ID: ${{ needs.create-release.outputs.release_id }}
+          RUST_TARGET: ${{ matrix.target }}
         with:
           script: |
             const fs = require('fs');
             const path = require('path');
-            
-            const bundlePath = 'src-tauri/target/${{ matrix.target }}/release/bundle/dmg';
+            const version = process.env.RELEASE_VERSION;
+            const releaseId = process.env.RELEASE_ID;
+            const target = process.env.RUST_TARGET;
+            if (!version || !releaseId || !target) {
+              throw new Error('Release upload environment is incomplete');
+            }
+
+            const bundlePath = path.join('src-tauri', 'target', target, 'release', 'bundle', 'dmg');
             const files = fs.readdirSync(bundlePath);
             const dmgFile = files.find(file => file.endsWith('.dmg'));
-            
+
             if (dmgFile) {
               const filePath = path.join(bundlePath, dmgFile);
-              const stats = fs.statSync(filePath);
-              
               await github.rest.repos.uploadReleaseAsset({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                release_id: ${{ needs.create-release.outputs.release_id }},
-                name: `gerdsenai-socrates-${{ steps.get_version.outputs.VERSION }}-universal.dmg`,
+                release_id: Number(releaseId),
+                name: `gerdsenai-socrates-${version}-universal.dmg`,
                 data: fs.readFileSync(filePath),
               });
             }
-            
+
       - name: Upload Release Asset (Linux)
         if: matrix.os == 'ubuntu-latest'
-        uses: actions/github-script@v8
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        env:
+          RELEASE_VERSION: ${{ needs.create-release.outputs.version }}
+          RELEASE_ID: ${{ needs.create-release.outputs.release_id }}
+          RUST_TARGET: ${{ matrix.target }}
         with:
           script: |
             const fs = require('fs');
             const path = require('path');
-            
-            const bundlePath = 'src-tauri/target/${{ matrix.target }}/release/bundle/appimage';
+            const version = process.env.RELEASE_VERSION;
+            const releaseId = process.env.RELEASE_ID;
+            const target = process.env.RUST_TARGET;
+            if (!version || !releaseId || !target) {
+              throw new Error('Release upload environment is incomplete');
+            }
+
+            const bundlePath = path.join('src-tauri', 'target', target, 'release', 'bundle', 'appimage');
             const files = fs.readdirSync(bundlePath);
             const appImageFile = files.find(file => file.endsWith('.AppImage'));
-            
+
             if (appImageFile) {
               const filePath = path.join(bundlePath, appImageFile);
-              const stats = fs.statSync(filePath);
-              
               await github.rest.repos.uploadReleaseAsset({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                release_id: ${{ needs.create-release.outputs.release_id }},
-                name: `gerdsenai-socrates-${{ steps.get_version.outputs.VERSION }}-x86_64.AppImage`,
+                release_id: Number(releaseId),
+                name: `gerdsenai-socrates-${version}-x86_64.AppImage`,
                 data: fs.readFileSync(filePath),
               });
             }
-            
+
   publish-release:
     name: Publish Release
     runs-on: ubuntu-latest
     needs: [create-release, build-release]
-    
+    permissions:
+      contents: write
+
     steps:
       - name: Publish Release
-        uses: actions/github-script@v8
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        env:
+          RELEASE_ID: ${{ needs.create-release.outputs.release_id }}
         with:
           script: |
+            const releaseId = process.env.RELEASE_ID;
+            if (!releaseId) {
+              throw new Error('RELEASE_ID is not set');
+            }
             await github.rest.repos.updateRelease({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              release_id: ${{ needs.create-release.outputs.release_id }},
+              release_id: Number(releaseId),
               draft: false
             });

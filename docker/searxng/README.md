@@ -26,7 +26,7 @@ start-searxng.bat
 
 ## Services
 
-- **SearXNG**: Search engine aggregator (port 8080)
+- **SearXNG**: Search engine aggregator (bound to 127.0.0.1:8080 by default)
 - **Redis**: Caching and rate limiting (internal)
 
 ## Health Check
@@ -53,8 +53,10 @@ After starting, verify the service is running:
 
 - **Rate Limiting**: Lenient for localhost/development
 - **Debug Mode**: Disabled by default
-- **Secret Key**: Development-only key (change for production)
+- **Secret Key**: Set `SEARXNG_SECRET` in the environment (see `.env.example`). `start-searxng.sh` generates an ephemeral value if unset.
 - **Timeout**: 30 seconds for search requests
+- **Bind address**: Host port is published on 127.0.0.1 only
+- **Image pin**: `searxng/searxng` is pinned to a dated tag and digest in `docker-compose.yml`
 
 ## Usage
 
@@ -138,12 +140,12 @@ Adjust memory limits in docker-compose.yml if needed.
 
 ## Security Notes
 
-⚠️ **Development Configuration**: This setup is optimized for development and includes:
-- Default secret keys
-- Permissive rate limiting
-- No HTTPS/authentication
+This compose file is a local development helper:
+- SearXNG is bound to 127.0.0.1 (not all interfaces)
+- `SEARXNG_SECRET` must come from the environment; no secret is committed
+- Rate limiting is still lenient; there is no HTTPS/authentication in this compose file
 
-For production deployment, review and update security settings.
+For any non-local deployment, review bind address, secrets, TLS, and authentication.
 
 ## Documentation
 
