@@ -4,7 +4,7 @@
 
 **Advanced AI-Powered Coding Assistant with Multi-Provider Support**
 
-[![License](https://img.shields.io/badge/license-Proprietary-blue.svg)](./LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![Version](https://img.shields.io/badge/version-1.0.0-green.svg)](./package.json)
 
 ---
@@ -242,9 +242,9 @@ The repository has been reorganized for better maintainability:
 
 ## 📄 License
 
-Copyright © 2025 GerdsenAI. All rights reserved.
+This project is licensed under the [MIT License](./LICENSE). Copyright (c) 2025 ggerdsenicon.
 
-See [LICENSE](./LICENSE) file for details.
+See [LICENSE](./LICENSE) for the full terms.
 
 ---
 

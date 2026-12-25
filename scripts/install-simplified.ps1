@@ -1,5 +1,6 @@
 # GerdsenAI Socrates - Simplified Windows Installer
-# Copyright (c) 2025 GerdsenAI. All rights reserved.
+# Copyright (c) 2025 GerdsenAI
+# SPDX-License-Identifier: MIT
 # This script automates the complete installation process on Windows
 
 param(

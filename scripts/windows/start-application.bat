@@ -1,6 +1,7 @@
 @echo off
 REM GerdsenAI Socrates - Application Startup Script
-REM Copyright (c) 2025 GerdsenAI. All rights reserved.
+REM Copyright (c) 2025 GerdsenAI
+REM SPDX-License-Identifier: MIT
 
 echo ===================================================
 echo GerdsenAI Socrates - Application Startup Script

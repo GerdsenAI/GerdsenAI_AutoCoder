@@ -3,7 +3,7 @@ name = "gerdsenai-socrates"
 version = "1.0.0"
 description = "GerdsenAI Socrates - Advanced AI coding assistant"
 authors = ["GerdsenAI"]
-license = ""
+license = "MIT"
 repository = "https://github.com/GerdsenAI/GerdsenAI_AutoCoder"
 edition = "2021"
 

@@ -3,6 +3,7 @@
   "displayName": "Auto-Coder Companion",
   "description": "AI coding assistant that integrates with VS Code",
   "version": "1.0.0",
+  "license": "MIT",
   "engines": {
     "vscode": "^1.70.0"
   },

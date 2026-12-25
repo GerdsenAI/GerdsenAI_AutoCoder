@@ -914,11 +914,9 @@ Stay informed about development:
 ### Legal and Licensing
 
 #### License Information
-GerdsenAI Socrates is released under appropriate licensing terms:
-- **Open Source Components**: Various open source licenses
-- **Proprietary Components**: Commercial license terms
-- **Third-Party Libraries**: Respective library licenses
-- **Documentation**: Creative Commons licensing
+GerdsenAI Socrates is released under the [MIT License](../../LICENSE):
+- **Project license**: MIT — see [LICENSE](../../LICENSE)
+- **Third-party libraries**: Respective library licenses
 
 #### Privacy Policy
 Review our privacy policy for information about:

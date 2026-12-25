@@ -530,7 +530,7 @@ See [Contributing Guidelines](../development/contributing.md) for more informati
 
 ## 📄 License and Support
 
-- **License**: See LICENSE file for terms
+- **License**: [MIT](../../LICENSE)
 - **Support**: Community support via GitHub Issues
 - **Enterprise**: Contact for enterprise support options
 - **Documentation**: Visit our [GitHub repository](https://github.com/GerdsenAI/GerdsenAI_AutoCoder)
