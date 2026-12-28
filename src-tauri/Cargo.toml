@@ -51,7 +51,7 @@ async-stream = "0.3"
 [dev-dependencies]
 mockito = "1.6"
 tokio-test = "0.4"
-serial_test = "3.2"
+serial_test = "4.0"
 testcontainers = "0.23"
 wiremock = "0.6"
 
